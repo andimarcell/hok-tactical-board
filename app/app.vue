@@ -45,7 +45,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#0b101b] text-slate-100">
+  <div class="min-h-screen bg-board-bg text-slate-100">
     <NuxtRouteAnnouncer />
 
     <header class="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur">
@@ -53,7 +53,7 @@ onBeforeUnmount(() => {
         <div class="flex items-center gap-2.5">
           <div
             aria-hidden="true"
-            class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-xs font-black text-slate-950 shadow"
+            class="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-amber-400 to-amber-600 text-xs font-black text-slate-950 shadow"
           >
             HOK
           </div>

@@ -25,7 +25,7 @@ const mapCallouts = [
     >
       <!-- Hero's Gorge HD Map -->
       <img
-        src="/Map Honor of Kings (HD)_Tingkatkan resolusi-cleaned.png"
+        src="/hok-gorge-hd.png"
         alt="Honor of Kings Hero's Gorge tactical map showing Clash, Mid, Farm lanes, Jungle camps, and river objectives"
         draggable="false"
         class="h-full w-full select-none object-cover"
