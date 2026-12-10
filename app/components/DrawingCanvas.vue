@@ -2,14 +2,16 @@
 import type { DrawStroke, NormalizedPoint } from '~/types/tactical'
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
-const { strokes, activeTool, activeColor, strokeWidth, addStroke, removeStrokeById } =
+const { strokes, activeTool, activeColor, strokeWidth, zoomLevel, addStroke, removeStrokeById } =
   useTacticalBoard()
 
 const activeStroke = ref<DrawStroke | null>(null)
 const isPointerActive = ref(false)
 let resizeObserver: ResizeObserver | null = null
 
-const isDrawingMode = computed(() => activeTool.value !== 'move')
+const isDrawingMode = computed(
+  () => activeTool.value === 'pen' || activeTool.value === 'arrow' || activeTool.value === 'eraser',
+)
 
 function getNormalizedPoint(event: PointerEvent): NormalizedPoint | null {
   const canvas = canvasRef.value
@@ -108,12 +110,14 @@ function renderStroke(
 function redrawCanvas() {
   const canvas = canvasRef.value
   if (!canvas) return
-  const rect = canvas.getBoundingClientRect()
-  if (rect.width === 0 || rect.height === 0) return
+  const cssWidth = canvas.clientWidth
+  const cssHeight = canvas.clientHeight
+  if (cssWidth === 0 || cssHeight === 0) return
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const targetWidth = Math.round(rect.width * dpr)
-  const targetHeight = Math.round(rect.height * dpr)
+  const renderScale = dpr * zoomLevel.value
+  const targetWidth = Math.round(cssWidth * renderScale)
+  const targetHeight = Math.round(cssHeight * renderScale)
 
   if (canvas.width !== targetWidth || canvas.height !== targetHeight) {
     canvas.width = targetWidth
@@ -124,14 +128,14 @@ function redrawCanvas() {
   if (!ctx) return
 
   ctx.save()
-  ctx.scale(dpr, dpr)
-  ctx.clearRect(0, 0, rect.width, rect.height)
+  ctx.scale(renderScale, renderScale)
+  ctx.clearRect(0, 0, cssWidth, cssHeight)
 
   for (const stroke of strokes.value) {
-    renderStroke(ctx, stroke, rect.width, rect.height)
+    renderStroke(ctx, stroke, cssWidth, cssHeight)
   }
   if (activeStroke.value) {
-    renderStroke(ctx, activeStroke.value, rect.width, rect.height)
+    renderStroke(ctx, activeStroke.value, cssWidth, cssHeight)
   }
   ctx.restore()
 }
@@ -254,7 +258,7 @@ function finishStroke() {
   redrawCanvas()
 }
 
-watch(strokes, () => {
+watch([strokes, zoomLevel], () => {
   redrawCanvas()
 }, { deep: true })
 

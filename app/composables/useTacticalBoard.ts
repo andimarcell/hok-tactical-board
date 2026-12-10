@@ -9,6 +9,9 @@ import type {
 import { HOK_ROSTER, HOK_ROSTER_MAP } from '~/data/hokRoster'
 
 const STORAGE_KEY = 'hok-tactical-board:v1'
+export const MIN_ZOOM = 1
+export const MAX_ZOOM = 2.5
+export const ZOOM_STEP = 0.25
 
 interface PersistedBoardState {
   tokens: BoardToken[]
@@ -111,6 +114,13 @@ export function useTacticalBoard() {
   const selectedTokenId = useState<string | null>('tactical:selected-token', () => 'blue-Jungle')
   const liveAnnouncement = useState<string>('tactical:announcement', () => '')
   const hydrated = useState<boolean>('tactical:hydrated', () => false)
+  const zoomLevel = useState<number>('tactical:zoom', () => 1)
+  const panX = useState<number>('tactical:pan-x', () => 0)
+  const panY = useState<number>('tactical:pan-y', () => 0)
+  const viewportSize = useState<{ width: number; height: number }>('tactical:viewport-size', () => ({
+    width: 0,
+    height: 0,
+  }))
 
   const selectedToken = computed<BoardToken | null>(() => {
     if (!selectedTokenId.value) return null
@@ -237,10 +247,79 @@ export function useTacticalBoard() {
     announce('Cleared all drawings from the map.')
   }
 
+  function clampPan(nextX: number, nextY: number, zoom = zoomLevel.value) {
+    const { width, height } = viewportSize.value
+    if (width <= 0 || height <= 0 || zoom <= 1) {
+      return { x: 0, y: 0 }
+    }
+    const minX = Math.min(0, width * (1 - zoom))
+    const minY = Math.min(0, height * (1 - zoom))
+    return {
+      x: Math.max(minX, Math.min(0, nextX)),
+      y: Math.max(minY, Math.min(0, nextY)),
+    }
+  }
+
+  function setViewportSize(width: number, height: number) {
+    viewportSize.value = { width, height }
+    const clamped = clampPan(panX.value, panY.value, zoomLevel.value)
+    panX.value = clamped.x
+    panY.value = clamped.y
+  }
+
+  function setZoom(nextZoom: number, anchorX?: number, anchorY?: number) {
+    const clampedZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(nextZoom * 100) / 100))
+    const oldZoom = zoomLevel.value
+    const { width, height } = viewportSize.value
+
+    if (clampedZoom <= 1) {
+      zoomLevel.value = 1
+      panX.value = 0
+      panY.value = 0
+      if (activeTool.value === 'pan') {
+        activeTool.value = 'move'
+      }
+      announce('Reset map zoom to 100%.')
+      return
+    }
+
+    if (width > 0 && height > 0 && oldZoom !== clampedZoom) {
+      const ax = anchorX ?? width / 2
+      const ay = anchorY ?? height / 2
+      const mapX = (ax - panX.value) / oldZoom
+      const mapY = (ay - panY.value) / oldZoom
+      const nextPan = clampPan(ax - mapX * clampedZoom, ay - mapY * clampedZoom, clampedZoom)
+      panX.value = nextPan.x
+      panY.value = nextPan.y
+    }
+
+    zoomLevel.value = clampedZoom
+    announce(`Map zoom ${Math.round(clampedZoom * 100)}%.`)
+  }
+
+  function zoomIn() {
+    setZoom(zoomLevel.value + ZOOM_STEP)
+  }
+
+  function zoomOut() {
+    setZoom(zoomLevel.value - ZOOM_STEP)
+  }
+
+  function resetZoom() {
+    setZoom(1)
+  }
+
+  function setPan(nextX: number, nextY: number) {
+    const clamped = clampPan(nextX, nextY, zoomLevel.value)
+    panX.value = clamped.x
+    panY.value = clamped.y
+  }
+
   function resetAll() {
     tokens.value = createInitialTokens()
     strokes.value = []
     selectedTokenId.value = 'blue-Jungle'
+    resetZoom()
     persistState()
     announce('Reset board tokens and drawings to default lane setup.')
   }
@@ -255,6 +334,15 @@ export function useTacticalBoard() {
     selectedToken,
     selectedHero,
     liveAnnouncement,
+    zoomLevel,
+    panX,
+    panY,
+    setViewportSize,
+    setZoom,
+    zoomIn,
+    zoomOut,
+    resetZoom,
+    setPan,
     hydrateFromStorage,
     moveToken,
     selectToken,

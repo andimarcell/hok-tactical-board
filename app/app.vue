@@ -1,9 +1,21 @@
 <script setup lang="ts">
-const { activeTool, hydrateFromStorage, undoLastStroke } = useTacticalBoard()
+import { MIN_ZOOM } from '~/composables/useTacticalBoard'
+
+const {
+  activeTool,
+  zoomLevel,
+  hydrateFromStorage,
+  undoLastStroke,
+  zoomIn,
+  zoomOut,
+  resetZoom,
+} = useTacticalBoard()
+
 const showLabels = ref(true)
 
 const modeBanner = computed(() => {
   if (activeTool.value === 'move') return 'Move Mode: Drag heroes or tap a token to switch/inspect'
+  if (activeTool.value === 'pan') return 'Pan Mode: Drag to explore the zoomed Gorge without moving tokens'
   if (activeTool.value === 'pen') return 'Pen Mode: Draw freehand paths directly on the Gorge'
   if (activeTool.value === 'arrow') return 'Arrow Mode: Drag from start to target for rotation lines'
   return 'Eraser Mode: Click or swipe across ink strokes to remove'
@@ -29,9 +41,13 @@ function onGlobalKeyDown(event: KeyboardEvent) {
 
   const key = event.key.toLowerCase()
   if (key === 'v') activeTool.value = 'move'
+  else if (key === 'h' && zoomLevel.value > MIN_ZOOM) activeTool.value = 'pan'
   else if (key === 'p') activeTool.value = 'pen'
   else if (key === 'a') activeTool.value = 'arrow'
   else if (key === 'e') activeTool.value = 'eraser'
+  else if (key === '+' || key === '=') zoomIn()
+  else if (key === '-') zoomOut()
+  else if (key === '0') resetZoom()
 }
 
 onMounted(() => {
@@ -45,7 +61,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-board-bg text-slate-100">
+  <div class="flex min-h-screen flex-col bg-board-bg text-slate-100">
     <NuxtRouteAnnouncer />
 
     <header class="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur">
@@ -73,7 +89,7 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
-    <main class="mx-auto max-w-7xl px-3 py-4 sm:px-5">
+    <main class="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-5">
       <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
         <!-- Left/Top: Toolbar + Map Canvas -->
         <div class="flex flex-col gap-3">
@@ -81,10 +97,12 @@ onBeforeUnmount(() => {
           <TacticalMapBoard :show-labels="showLabels" />
           <p class="text-xs text-slate-400">
             Tip: Shortcuts <kbd class="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[10px] text-slate-200">V</kbd> Move,
+            <kbd class="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[10px] text-slate-200">H</kbd> Pan,
             <kbd class="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[10px] text-slate-200">P</kbd> Pen,
             <kbd class="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[10px] text-slate-200">A</kbd> Arrow,
             <kbd class="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[10px] text-slate-200">E</kbd> Eraser,
-            <kbd class="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[10px] text-slate-200">Ctrl+Z</kbd> Undo. Positions &amp; ink auto-save locally.
+            <kbd class="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[10px] text-slate-200">+/-</kbd> Zoom,
+            <kbd class="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[10px] text-slate-200">Ctrl+Z</kbd> Undo.
           </p>
         </div>
 
@@ -92,5 +110,22 @@ onBeforeUnmount(() => {
         <HeroInspectorPanel />
       </div>
     </main>
+
+    <footer class="border-t border-slate-800/70 bg-slate-950/60">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-3 text-xs text-slate-400 sm:px-5">
+        <p>
+          HOK Tactical Board &bull; Built by
+          <a
+            href="https://nuxt4-tailwind-portfolio.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-amber-300 underline decoration-amber-400/40 underline-offset-2 transition hover:text-amber-200"
+          >
+            Andi Marsituru Pakke
+          </a>
+        </p>
+        <p class="text-[11px] text-slate-500">v1.1 &bull; Local auto-save enabled</p>
+      </div>
+    </footer>
   </div>
 </template>

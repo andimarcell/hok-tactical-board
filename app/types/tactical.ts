@@ -2,7 +2,7 @@ export type TeamSide = 'blue' | 'red'
 
 export type LaneRole = 'Clash' | 'Jungle' | 'Mid' | 'Farm' | 'Roam'
 
-export type ToolMode = 'move' | 'pen' | 'arrow' | 'eraser'
+export type ToolMode = 'move' | 'pan' | 'pen' | 'arrow' | 'eraser'
 
 export type FormationPresetId = 'lanes' | 'tyrant' | 'overlord' | 'bases'
 
@@ -18,6 +18,7 @@ export interface HeroProfile {
   abilitiesSummary: string
   color: string
   initials: string
+  avatar?: string
 }
 
 export interface BoardToken {

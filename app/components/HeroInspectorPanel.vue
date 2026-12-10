@@ -15,6 +15,8 @@ const laneFilter = ref<LaneRole | 'All'>('Clash')
 const searchQuery = ref('')
 const noteInputId = useId()
 const searchInputId = useId()
+const selectedAvatarFailed = ref(false)
+const failedGridAvatars = ref<Record<string, boolean>>({})
 
 watch(
   () => selectedToken.value?.lane,
@@ -24,6 +26,13 @@ watch(
     }
   },
   { immediate: true },
+)
+
+watch(
+  () => selectedHero.value?.avatar,
+  () => {
+    selectedAvatarFailed.value = false
+  },
 )
 
 const blueTokens = computed(() =>
@@ -55,6 +64,10 @@ function handleNoteInput(event: Event) {
   if (!selectedToken.value) return
   const target = event.target as HTMLTextAreaElement
   updateTokenNote(selectedToken.value.id, target.value)
+}
+
+function markGridAvatarFailed(heroId: string) {
+  failedGridAvatars.value[heroId] = true
 }
 </script>
 
@@ -127,11 +140,18 @@ function handleNoteInput(event: Event) {
     >
       <div class="flex items-start gap-3">
         <div
-          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold text-white shadow"
+          class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 text-sm font-extrabold text-white shadow"
           :class="selectedToken.team === 'blue' ? 'border-sky-400' : 'border-rose-400'"
           :style="{ backgroundColor: selectedHero.color }"
         >
-          {{ selectedHero.initials }}
+          <img
+            v-if="selectedHero.avatar && !selectedAvatarFailed"
+            :src="selectedHero.avatar"
+            :alt="selectedHero.name"
+            class="h-full w-full rounded-full object-cover"
+            @error="selectedAvatarFailed = true"
+          />
+          <span v-else>{{ selectedHero.initials }}</span>
         </div>
 
         <div class="min-w-0 flex-1">
@@ -258,10 +278,18 @@ function handleNoteInput(event: Event) {
           @click="assignHeroToToken(selectedToken.id, hero.id)"
         >
           <span
-            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-white"
+            class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-700/80 text-[10px] font-extrabold text-white"
             :style="{ backgroundColor: hero.color }"
           >
-            {{ hero.initials }}
+            <img
+              v-if="hero.avatar && !failedGridAvatars[hero.id]"
+              :src="hero.avatar"
+              :alt="hero.name"
+              loading="lazy"
+              class="h-full w-full rounded-full object-cover"
+              @error="markGridAvatarFailed(hero.id)"
+            />
+            <span v-else>{{ hero.initials }}</span>
           </span>
           <span class="min-w-0 flex-1">
             <span class="block truncate text-xs font-semibold">{{ hero.name }}</span>
