@@ -1,0 +1,208 @@
+<script setup lang="ts">
+import type { FormationPresetId, ToolMode } from '~/types/tactical'
+import { DRAW_COLORS } from '~/composables/useTacticalBoard'
+
+const props = defineProps<{
+  showLabels: boolean
+}>()
+
+const emit = defineEmits<{
+  'update:showLabels': [value: boolean]
+}>()
+
+const {
+  activeTool,
+  activeColor,
+  strokes,
+  applyFormation,
+  undoLastStroke,
+  clearAllStrokes,
+  resetAll,
+} = useTacticalBoard()
+
+const tools: { id: ToolMode; label: string; shortcut: string; hint: string }[] = [
+  { id: 'move', label: 'Move', shortcut: 'V', hint: 'Drag heroes or tap to inspect' },
+  { id: 'pen', label: 'Pen', shortcut: 'P', hint: 'Freehand rotation paths' },
+  { id: 'arrow', label: 'Arrow', shortcut: 'A', hint: 'Draw gank & rotation arrows' },
+  { id: 'eraser', label: 'Eraser', shortcut: 'E', hint: 'Click or swipe strokes to erase' },
+]
+
+const presets: { id: FormationPresetId; label: string }[] = [
+  { id: 'lanes', label: 'Lanes' },
+  { id: 'tyrant', label: 'Tyrant' },
+  { id: 'overlord', label: 'Overlord' },
+  { id: 'bases', label: 'Bases' },
+]
+
+function selectColor(hex: string) {
+  activeColor.value = hex
+  if (activeTool.value === 'move' || activeTool.value === 'eraser') {
+    activeTool.value = 'pen'
+  }
+}
+</script>
+
+<template>
+  <div
+    class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/90 p-2.5 shadow-lg backdrop-blur"
+    role="toolbar"
+    aria-label="Tactical board controls"
+  >
+    <!-- Interaction Tools -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button
+        v-for="tool in tools"
+        :key="tool.id"
+        type="button"
+        :aria-pressed="activeTool === tool.id"
+        :aria-label="`${tool.label} tool (${tool.shortcut}) — ${tool.hint}`"
+        class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition sm:text-sm"
+        :class="
+          activeTool === tool.id
+            ? 'border-amber-400/70 bg-amber-400/15 text-amber-200 shadow-sm'
+            : 'border-slate-700/80 bg-slate-800/70 text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-white'
+        "
+        @click="activeTool = tool.id"
+      >
+        <!-- Inline SVG Icons -->
+        <svg
+          v-if="tool.id === 'move'"
+          aria-hidden="true"
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20" />
+        </svg>
+        <svg
+          v-else-if="tool.id === 'pen'"
+          aria-hidden="true"
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" />
+        </svg>
+        <svg
+          v-else-if="tool.id === 'arrow'"
+          aria-hidden="true"
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 19L19 5M19 5H9M19 5v10" />
+        </svg>
+        <svg
+          v-else
+          aria-hidden="true"
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21M22 21H7M5 11l9 9" />
+        </svg>
+        <span>{{ tool.label }}</span>
+      </button>
+
+      <!-- Divider -->
+      <span class="mx-1 hidden h-6 w-px bg-slate-700/80 sm:inline-block" aria-hidden="true" />
+
+      <!-- Ink Color Swatches -->
+      <div class="flex items-center gap-1.5" role="group" aria-label="Drawing ink color">
+        <button
+          v-for="swatch in DRAW_COLORS"
+          :key="swatch.id"
+          type="button"
+          :aria-label="`Select ${swatch.label} ink`"
+          :aria-pressed="activeColor === swatch.hex"
+          class="flex h-8 w-8 items-center justify-center rounded-full border transition"
+          :class="
+            activeColor === swatch.hex
+              ? 'border-white bg-slate-800 ring-2 ring-amber-400/80'
+              : 'border-slate-700 bg-slate-900 hover:border-slate-500'
+          "
+          @click="selectColor(swatch.hex)"
+        >
+          <span
+            class="h-4 w-4 rounded-full shadow-inner"
+            :style="{ backgroundColor: swatch.hex }"
+          />
+        </button>
+      </div>
+    </div>
+
+    <!-- Presets & Canvas Actions -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <div class="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950/60 p-1" role="group" aria-label="Formation presets">
+        <span class="px-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Setup
+        </span>
+        <button
+          v-for="preset in presets"
+          :key="preset.id"
+          type="button"
+          class="min-h-7 rounded-md px-2 py-1 text-xs font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white"
+          @click="applyFormation(preset.id)"
+        >
+          {{ preset.label }}
+        </button>
+      </div>
+
+      <button
+        type="button"
+        :aria-pressed="props.showLabels"
+        class="min-h-9 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition"
+        :class="
+          props.showLabels
+            ? 'border-sky-500/50 bg-sky-500/15 text-sky-200'
+            : 'border-slate-700/80 bg-slate-800/70 text-slate-300 hover:bg-slate-800'
+        "
+        @click="emit('update:showLabels', !props.showLabels)"
+      >
+        Map Tags
+      </button>
+
+      <button
+        type="button"
+        :aria-disabled="strokes.length === 0"
+        class="min-h-9 rounded-lg border border-slate-700/80 bg-slate-800/70 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
+        @click="strokes.length > 0 && undoLastStroke()"
+      >
+        Undo
+      </button>
+
+      <button
+        type="button"
+        :aria-disabled="strokes.length === 0"
+        class="min-h-9 rounded-lg border border-slate-700/80 bg-slate-800/70 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-rose-500/50 hover:bg-rose-950/50 hover:text-rose-200 aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
+        @click="strokes.length > 0 && clearAllStrokes()"
+      >
+        Clear Ink
+      </button>
+
+      <button
+        type="button"
+        class="min-h-9 rounded-lg border border-slate-700/80 bg-slate-800/70 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-amber-500/50 hover:text-amber-200"
+        @click="resetAll"
+      >
+        Reset
+      </button>
+    </div>
+  </div>
+</template>
