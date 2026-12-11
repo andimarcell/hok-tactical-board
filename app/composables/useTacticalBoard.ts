@@ -21,11 +21,14 @@ interface PersistedBoardState {
 const PRESET_POSITIONS: Record<FormationPresetId, Record<string, { x: number; y: number }>> = {
   lanes: {
     'blue-Clash': { x: 25, y: 17 },
+    'blue-Clash-devara': { x: 30, y: 22 },
     'blue-Jungle': { x: 37, y: 44 },
     'blue-Mid': { x: 46, y: 48 },
     'blue-Farm': { x: 75, y: 80 },
+    'blue-Farm-devara': { x: 80, y: 78 },
     'blue-Roam': { x: 42, y: 53 },
     'red-Clash': { x: 32, y: 11 },
+    'red-Clash-ata': { x: 28, y: 16 },
     'red-Jungle': { x: 68, y: 45 },
     'red-Mid': { x: 54, y: 40 },
     'red-Farm': { x: 85, y: 72 },
@@ -70,21 +73,24 @@ const PRESET_POSITIONS: Record<FormationPresetId, Record<string, { x: number; y:
 }
 
 function createInitialTokens(): BoardToken[] {
-  const defaultDraft: { team: 'blue' | 'red'; lane: LaneRole; heroId: string }[] = [
-    { team: 'blue', lane: 'Clash', heroId: 'sun-ce' },
-    { team: 'blue', lane: 'Jungle', heroId: 'lam' },
-    { team: 'blue', lane: 'Mid', heroId: 'angela' },
-    { team: 'blue', lane: 'Farm', heroId: 'marco-polo' },
-    { team: 'blue', lane: 'Roam', heroId: 'zhang-fei' },
-    { team: 'red', lane: 'Clash', heroId: 'biron' },
-    { team: 'red', lane: 'Jungle', heroId: 'jing' },
-    { team: 'red', lane: 'Mid', heroId: 'princess-frost' },
-    { team: 'red', lane: 'Farm', heroId: 'lady-sun' },
-    { team: 'red', lane: 'Roam', heroId: 'lian-po' },
+  const defaultDraft: { id: string; team: 'blue' | 'red'; lane: LaneRole; heroId: string }[] = [
+    { id: 'blue-Clash', team: 'blue', lane: 'Clash', heroId: 'sun-ce' },
+    { id: 'blue-Clash-devara', team: 'blue', lane: 'Clash', heroId: 'devara' },
+    { id: 'blue-Jungle', team: 'blue', lane: 'Jungle', heroId: 'lam' },
+    { id: 'blue-Mid', team: 'blue', lane: 'Mid', heroId: 'angela' },
+    { id: 'blue-Farm', team: 'blue', lane: 'Farm', heroId: 'marco-polo' },
+    { id: 'blue-Farm-devara', team: 'blue', lane: 'Farm', heroId: 'farm-devara' },
+    { id: 'blue-Roam', team: 'blue', lane: 'Roam', heroId: 'zhang-fei' },
+    { id: 'red-Clash', team: 'red', lane: 'Clash', heroId: 'biron' },
+    { id: 'red-Clash-ata', team: 'red', lane: 'Clash', heroId: 'clash-ata' },
+    { id: 'red-Jungle', team: 'red', lane: 'Jungle', heroId: 'jing' },
+    { id: 'red-Mid', team: 'red', lane: 'Mid', heroId: 'princess-frost' },
+    { id: 'red-Farm', team: 'red', lane: 'Farm', heroId: 'lady-sun' },
+    { id: 'red-Roam', team: 'red', lane: 'Roam', heroId: 'lian-po' },
   ]
 
   return defaultDraft.map((slot) => {
-    const id = `${slot.team}-${slot.lane}`
+    const id = slot.id
     const pos = PRESET_POSITIONS.lanes[id] ?? { x: 50, y: 50 }
     return {
       id,

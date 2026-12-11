@@ -187,7 +187,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "Duelist sustain, gap-close pressure, and frontline disruption.",
     "color": "#f97316",
     "initials": "CE",
-    "avatar": "/heroes/clash/Chang'e.webp"
+    "avatar": "/heroes/clash/Chang-E.webp"
   },
   {
     "id": "chicha",
@@ -495,7 +495,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "Duelist sustain, gap-close pressure, and frontline disruption.",
     "color": "#10b981",
     "initials": "UT",
-    "avatar": "/heroes/clash/Ukyo Tachiba-a.webp"
+    "avatar": "/heroes/clash/Ukyo-Tachibana.webp"
   },
   {
     "id": "umbrosa",
@@ -817,7 +817,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "High camp clear speed, burst mobility, and objective Smite finish.",
     "color": "#10b981",
     "initials": "FA",
-    "avatar": "/heroes/jungle/Flowborn-(Assassin).webp"
+    "avatar": "/heroes/jungle/Flowborn-Assassin.webp"
   },
   {
     "id": "gao-changgong",
@@ -1195,7 +1195,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "AoE wave clear, ranged poke/CC, and teamfight burst.",
     "color": "#ec4899",
     "initials": "CE",
-    "avatar": "/heroes/mage/Chang'e.webp"
+    "avatar": "/heroes/mage/Chang-E.webp"
   },
   {
     "id": "mid-da-qiao",
@@ -1251,7 +1251,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "AoE wave clear, ranged poke/CC, and teamfight burst.",
     "color": "#f59e0b",
     "initials": "DO",
-    "avatar": "/heroes/mage/Doliajpg.webp"
+    "avatar": "/heroes/mage/Dolia.webp"
   },
   {
     "id": "donghuang",
@@ -1293,7 +1293,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "AoE wave clear, ranged poke/CC, and teamfight burst.",
     "color": "#0ea5e9",
     "initials": "FM",
-    "avatar": "/heroes/mage/Flowborn-(Mage).webp"
+    "avatar": "/heroes/mage/Flowborn-Mage.webp"
   },
   {
     "id": "gan-and-mo",
@@ -1307,7 +1307,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "AoE wave clear, ranged poke/CC, and teamfight burst.",
     "color": "#6366f1",
     "initials": "GM",
-    "avatar": "/heroes/mage/Gan-&-Mo.webp"
+    "avatar": "/heroes/mage/Gan-and-Mo.webp"
   },
   {
     "id": "gao",
@@ -1615,7 +1615,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "AoE wave clear, ranged poke/CC, and teamfight burst.",
     "color": "#06b6d4",
     "initials": "SY",
-    "avatar": "/heroes/mage/Sima-Yipng.webp"
+    "avatar": "/heroes/mage/Sima-Yi.webp"
   },
   {
     "id": "sun-bin",
@@ -1783,7 +1783,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "Elemental soul marks, lifesteal/knockback utility, and dragon flight ult.",
     "color": "#14b8a6",
     "initials": "LG",
-    "avatar": "/heroes/marksman/Ao'yin.webp"
+    "avatar": "/heroes/marksman/Ao-yin.webp"
   },
   {
     "id": "marco-polo",
@@ -1937,7 +1937,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "Consistent ranged DPS, wave pressure, and late-game objective shred.",
     "color": "#f97316",
     "initials": "FM",
-    "avatar": "/heroes/marksman/Flowborn-(Marksman).webp"
+    "avatar": "/heroes/marksman/Flowborn-Marksman.webp"
   },
   {
     "id": "garo",
@@ -2315,7 +2315,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "Crowd control, bush scouting, and defensive or engage utility.",
     "color": "#14b8a6",
     "initials": "FR",
-    "avatar": "/heroes/roam/support/Flowborn-(Roamer).webp"
+    "avatar": "/heroes/roam/support/Flowborn-Roamer.webp"
   },
   {
     "id": "flowborn-tank",
@@ -2329,7 +2329,7 @@ export const HOK_ROSTER: HeroProfile[] = [
     "abilitiesSummary": "Crowd control, bush scouting, and defensive or engage utility.",
     "color": "#f59e0b",
     "initials": "FT",
-    "avatar": "/heroes/roam/tank/Flowborn-(Tank).webp"
+    "avatar": "/heroes/roam/tank/Flowborn-Tank.webp"
   },
   {
     "id": "roam-guan-yu",
@@ -2680,6 +2680,62 @@ export const HOK_ROSTER: HeroProfile[] = [
     "color": "#10b981",
     "initials": "ZI",
     "avatar": "/heroes/roam/support/Zip.webp"
+  },
+  {
+    "id": "devara",
+    "name": "Devara",
+    "lane": "Clash",
+    "classRole": "Fighter / Tank",
+    "specialty": "Side-Lane Skirmish & Flank",
+    "powerSpike": "Mid",
+    "difficulty": "Medium",
+    "coachingTip": "Manage Clash wave tempo and check Teleport portal timings to join river fights.",
+    "abilitiesSummary": "Duelist sustain, gap-close pressure, and frontline disruption.",
+    "color": "#f43f5e",
+    "initials": "DV",
+    "avatar": "/heroes/clash/Devara.webp"
+  },
+  {
+    "id": "farm-devara",
+    "name": "Devara",
+    "lane": "Farm",
+    "classRole": "Fighter / Tank",
+    "specialty": "Side-Lane Skirmish & Flank",
+    "powerSpike": "Mid",
+    "difficulty": "Medium",
+    "coachingTip": "Hold Farm wave and contest enemy carries; join Tyrant fights when teleport is ready.",
+    "abilitiesSummary": "Duelist sustain, gap-close pressure, and frontline disruption.",
+    "color": "#f43f5e",
+    "initials": "DV",
+    "avatar": "/heroes/clash/Devara.webp"
+  },
+  {
+    "id": "clash-ata",
+    "name": "Ata",
+    "lane": "Clash",
+    "classRole": "Fighter / Tank",
+    "specialty": "Side-Lane Skirmish & Flank",
+    "powerSpike": "Mid",
+    "difficulty": "Medium",
+    "coachingTip": "Manage Clash wave tempo and check Teleport portal timings to join river fights.",
+    "abilitiesSummary": "Duelist sustain, gap-close pressure, and frontline disruption.",
+    "color": "#0ea5e9",
+    "initials": "AT",
+    "avatar": "/heroes/clash/ata.webp"
+  },
+  {
+    "id": "jungle-ata",
+    "name": "Ata",
+    "lane": "Jungle",
+    "classRole": "Assassin / Fighter",
+    "specialty": "Tempo Ganks & Objectives",
+    "powerSpike": "Mid",
+    "difficulty": "Medium",
+    "coachingTip": "Track enemy buff spawns and secure Tyrant or Overlord priority after ganks.",
+    "abilitiesSummary": "High camp clear speed, burst mobility, and objective Smite finish.",
+    "color": "#0ea5e9",
+    "initials": "AT",
+    "avatar": "/heroes/jungle/ata.webp"
   }
 ]
 
