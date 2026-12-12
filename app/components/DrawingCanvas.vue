@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DrawStroke, NormalizedPoint } from '~/types/tactical'
+import { renderDrawStroke } from '~/utils/renderDrawStroke'
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { strokes, activeTool, activeColor, strokeWidth, zoomLevel, addStroke, removeStrokeById } =
@@ -10,7 +11,7 @@ const isPointerActive = ref(false)
 let resizeObserver: ResizeObserver | null = null
 
 const isDrawingMode = computed(
-  () => activeTool.value === 'pen' || activeTool.value === 'arrow' || activeTool.value === 'eraser',
+  () => activeTool.value === 'pen' || activeTool.value === 'arrow' || activeTool.value === 'circle' || activeTool.value === 'eraser',
 )
 
 function getNormalizedPoint(event: PointerEvent): NormalizedPoint | null {
@@ -22,89 +23,6 @@ function getNormalizedPoint(event: PointerEvent): NormalizedPoint | null {
     x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
     y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
   }
-}
-
-function drawArrowHead(
-  ctx: CanvasRenderingContext2D,
-  fromX: number,
-  fromY: number,
-  toX: number,
-  toY: number,
-  headLength: number,
-) {
-  const angle = Math.atan2(toY - fromY, toX - fromX)
-  ctx.beginPath()
-  ctx.moveTo(toX, toY)
-  ctx.lineTo(
-    toX - headLength * Math.cos(angle - Math.PI / 6),
-    toY - headLength * Math.sin(angle - Math.PI / 6),
-  )
-  ctx.lineTo(
-    toX - headLength * Math.cos(angle + Math.PI / 6),
-    toY - headLength * Math.sin(angle + Math.PI / 6),
-  )
-  ctx.closePath()
-  ctx.fill()
-}
-
-function renderStroke(
-  ctx: CanvasRenderingContext2D,
-  stroke: DrawStroke,
-  width: number,
-  height: number,
-) {
-  if (stroke.points.length === 0) return
-
-  const scale = Math.max(0.75, width / 900)
-  ctx.strokeStyle = stroke.color
-  ctx.fillStyle = stroke.color
-  ctx.lineWidth = stroke.width * scale
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'
-  ctx.shadowBlur = 4 * scale
-
-  if (stroke.tool === 'pen') {
-    const pts = stroke.points
-    ctx.beginPath()
-    const first = pts[0]!
-    ctx.moveTo(first.x * width, first.y * height)
-
-    if (pts.length === 1) {
-      ctx.lineTo(first.x * width + 0.5, first.y * height + 0.5)
-    } else {
-      for (let i = 1; i < pts.length - 1; i += 1) {
-        const curr = pts[i]!
-        const next = pts[i + 1]!
-        const midX = ((curr.x + next.x) / 2) * width
-        const midY = ((curr.y + next.y) / 2) * height
-        ctx.quadraticCurveTo(curr.x * width, curr.y * height, midX, midY)
-      }
-      const last = pts[pts.length - 1]!
-      ctx.lineTo(last.x * width, last.y * height)
-    }
-    ctx.stroke()
-  } else if (stroke.tool === 'arrow' && stroke.points.length >= 2) {
-    const start = stroke.points[0]!
-    const end = stroke.points[stroke.points.length - 1]!
-    const x1 = start.x * width
-    const y1 = start.y * height
-    const x2 = end.x * width
-    const y2 = end.y * height
-
-    const distance = Math.hypot(x2 - x1, y2 - y1)
-    if (distance < 4) return
-
-    ctx.beginPath()
-    ctx.moveTo(x1, y1)
-    ctx.lineTo(x2, y2)
-    ctx.stroke()
-
-    const headLen = Math.min(22 * scale, Math.max(11 * scale, distance * 0.22))
-    drawArrowHead(ctx, x1, y1, x2, y2, headLen)
-  }
-
-  ctx.shadowBlur = 0
 }
 
 function redrawCanvas() {
@@ -132,10 +50,10 @@ function redrawCanvas() {
   ctx.clearRect(0, 0, cssWidth, cssHeight)
 
   for (const stroke of strokes.value) {
-    renderStroke(ctx, stroke, cssWidth, cssHeight)
+    renderDrawStroke(ctx, stroke, cssWidth, cssHeight)
   }
   if (activeStroke.value) {
-    renderStroke(ctx, activeStroke.value, cssWidth, cssHeight)
+    renderDrawStroke(ctx, activeStroke.value, cssWidth, cssHeight)
   }
   ctx.restore()
 }
@@ -167,6 +85,23 @@ function eraseAtPoint(pt: NormalizedPoint) {
   const threshold = 16
 
   for (const stroke of strokes.value) {
+    // Circle eraser: check distance from pointer to circle circumference
+    if (stroke.tool === 'circle' && stroke.points.length >= 2) {
+      const center = stroke.points[0]!
+      const edge = stroke.points[1]!
+      const cx = center.x * rect.width
+      const cy = center.y * rect.height
+      const ex = edge.x * rect.width
+      const ey = edge.y * rect.height
+      const radius = Math.hypot(ex - cx, ey - cy)
+      const distToCenter = Math.hypot(px - cx, py - cy)
+      if (Math.abs(distToCenter - radius) <= threshold) {
+        removeStrokeById(stroke.id)
+        return
+      }
+      continue
+    }
+
     const pts = stroke.points
     for (let i = 0; i < pts.length; i += 1) {
       const a = pts[i]!
@@ -204,10 +139,10 @@ function onPointerDown(event: PointerEvent) {
 
   activeStroke.value = {
     id: `stroke-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    tool: activeTool.value === 'arrow' ? 'arrow' : 'pen',
+    tool: activeTool.value === 'arrow' ? 'arrow' : activeTool.value === 'circle' ? 'circle' : 'pen',
     color: activeColor.value,
     width: strokeWidth.value,
-    points: activeTool.value === 'arrow' ? [pt, pt] : [pt],
+    points: activeTool.value === 'arrow' || activeTool.value === 'circle' ? [pt, pt] : [pt],
   }
   redrawCanvas()
 }
@@ -225,7 +160,7 @@ function onPointerMove(event: PointerEvent) {
   }
 
   if (!activeStroke.value) return
-  if (activeStroke.value.tool === 'arrow') {
+  if (activeStroke.value.tool === 'arrow' || activeStroke.value.tool === 'circle') {
     activeStroke.value.points = [activeStroke.value.points[0]!, pt]
   } else {
     const last = activeStroke.value.points[activeStroke.value.points.length - 1]

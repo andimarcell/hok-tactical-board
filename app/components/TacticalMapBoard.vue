@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { MAP_CALLOUTS } from '~/data/mapCallouts'
+
 const props = defineProps<{
   showLabels: boolean
+  showOverlordToken: boolean
 }>()
 
 const {
@@ -8,10 +11,12 @@ const {
   activeTool,
   liveAnnouncement,
   zoomLevel,
+  overlordToken,
   panX,
   panY,
   setViewportSize,
   setPan,
+  moveOverlordToken,
 } = useTacticalBoard()
 
 const viewportRef = ref<HTMLElement | null>(null)
@@ -23,20 +28,19 @@ let panStartClientY = 0
 let panOriginX = 0
 let panOriginY = 0
 
+// Overlord Push Token — special draggable token for push simulation
+let isDraggingOverlord = false
+let overlordStartClientX = 0
+let overlordStartClientY = 0
+let overlordStartX = 0
+let overlordStartY = 0
+
 const isMoveMode = computed(() => activeTool.value === 'move')
 const isPanMode = computed(() => activeTool.value === 'pan')
 
 const stageStyle = computed(() => ({
   transform: `translate3d(${panX.value}px, ${panY.value}px, 0) scale(${zoomLevel.value})`,
 }))
-
-const mapCallouts = [
-  { id: 'clash', label: 'Clash Lane', x: 23, y: 12, tone: 'text-amber-200 border-amber-400/40' },
-  { id: 'overlord', label: 'Overlord', x: 42, y: 27, tone: 'text-purple-200 border-purple-400/40' },
-  { id: 'mid', label: 'Mid Lane', x: 50, y: 45, tone: 'text-slate-100 border-slate-400/40' },
-  { id: 'tyrant', label: 'Tyrant', x: 63, y: 65, tone: 'text-amber-200 border-amber-400/40' },
-  { id: 'farm', label: 'Farm Lane', x: 83, y: 80, tone: 'text-emerald-200 border-emerald-400/40' },
-]
 
 function syncViewportSize() {
   const el = viewportRef.value
@@ -74,6 +78,38 @@ function onPanPointerEnd(event: PointerEvent) {
     el.releasePointerCapture(event.pointerId)
   }
   isPanning.value = false
+}
+
+// Overlord token drag handlers
+function onOverlordPointerDown(event: PointerEvent) {
+  if (!props.showOverlordToken || event.button !== 0) return
+  overlordStartClientX = event.clientX
+  overlordStartClientY = event.clientY
+  overlordStartX = overlordToken.value.x
+  overlordStartY = overlordToken.value.y
+  isDraggingOverlord = true
+  const el = event.currentTarget as HTMLElement
+  el.setPointerCapture(event.pointerId)
+}
+
+function onOverlordPointerMove(event: PointerEvent) {
+  if (!isDraggingOverlord) return
+  const dx = event.clientX - overlordStartClientX
+  const dy = event.clientY - overlordStartClientY
+  const rect = viewportRef.value?.getBoundingClientRect()
+  if (!rect || rect.width === 0 || rect.height === 0) return
+  moveOverlordToken(
+    overlordStartX + (dx / rect.width) * 100,
+    overlordStartY + (dy / rect.height) * 100,
+    false,
+  )
+}
+
+function onOverlordPointerEnd() {
+  if (isDraggingOverlord) {
+    moveOverlordToken(overlordToken.value.x, overlordToken.value.y)
+  }
+  isDraggingOverlord = false
 }
 
 onMounted(() => {
@@ -131,17 +167,22 @@ onBeforeUnmount(() => {
           class="pointer-events-none absolute inset-0 z-0"
         >
           <span
-            v-for="tag in mapCallouts"
+            v-for="tag in MAP_CALLOUTS"
             :key="tag.id"
-            class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border bg-slate-950/75 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider backdrop-blur-xs sm:text-[11px]"
+            class="absolute -translate-x-1/2 -translate-y-1/2 border bg-slate-950/75 backdrop-blur-xs"
             :class="tag.tone"
             :style="{
               left: `${tag.x}%`,
               top: `${tag.y}%`,
               transform: `translate(-50%, -50%) scale(${1 / zoomLevel})`,
+              ...(tag.small
+                ? { width: '6px', height: '6px', padding: 0, borderRadius: '50%', fontSize: '0', opacity: 0.8 }
+                : { width: 'auto', height: 'auto', padding: '2px 0.5px', fontSize: '10px', borderRadius: '9999px' }),
             }"
           >
-            {{ tag.label }}
+            <span v-if="!tag.small" class="font-semibold uppercase tracking-wider sm:text-[11px]">
+              {{ tag.label }}
+            </span>
           </span>
         </div>
 
@@ -157,6 +198,28 @@ onBeforeUnmount(() => {
             :board-ref="stageRef"
             :interactive="isMoveMode"
           />
+        </div>
+
+        <!-- Overlord Push Token (toggleable, draggable) -->
+        <div
+          v-if="props.showOverlordToken"
+          class="absolute z-30 cursor-grab active:cursor-grabbing select-none"
+          :style="{
+            left: `${overlordToken.x}%`,
+            top: `${overlordToken.y}%`,
+            transform: 'translate(-50%, -50%)',
+          }"
+          @pointerdown="onOverlordPointerDown"
+          @pointermove="onOverlordPointerMove"
+          @pointerup="onOverlordPointerEnd"
+          @pointercancel="onOverlordPointerEnd"
+          @lostpointercapture="onOverlordPointerEnd"
+        >
+          <div
+            class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-purple-400 bg-purple-900/90 text-purple-100 text-[10px] font-bold shadow-lg ring-2 ring-purple-400/50"
+          >
+            OVLD
+          </div>
         </div>
       </div>
     </div>

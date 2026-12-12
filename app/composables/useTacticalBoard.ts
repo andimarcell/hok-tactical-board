@@ -8,7 +8,8 @@ import type {
 } from '~/types/tactical'
 import { HOK_ROSTER, HOK_ROSTER_MAP } from '~/data/hokRoster'
 
-const STORAGE_KEY = 'hok-tactical-board:v1'
+const STORAGE_KEY = 'hok-tactical-board:v2'
+const LEGACY_STORAGE_KEY = 'hok-tactical-board:v1'
 export const MIN_ZOOM = 1
 export const MAX_ZOOM = 2.5
 export const ZOOM_STEP = 0.25
@@ -16,19 +17,23 @@ export const ZOOM_STEP = 0.25
 interface PersistedBoardState {
   tokens: BoardToken[]
   strokes: DrawStroke[]
+  overlordToken: OverlordTokenState
+}
+
+interface OverlordTokenState {
+  active: boolean
+  x: number
+  y: number
 }
 
 const PRESET_POSITIONS: Record<FormationPresetId, Record<string, { x: number; y: number }>> = {
   lanes: {
     'blue-Clash': { x: 25, y: 17 },
-    'blue-Clash-devara': { x: 30, y: 22 },
     'blue-Jungle': { x: 37, y: 44 },
     'blue-Mid': { x: 46, y: 48 },
     'blue-Farm': { x: 75, y: 80 },
-    'blue-Farm-devara': { x: 80, y: 78 },
     'blue-Roam': { x: 42, y: 53 },
     'red-Clash': { x: 32, y: 11 },
-    'red-Clash-ata': { x: 28, y: 16 },
     'red-Jungle': { x: 68, y: 45 },
     'red-Mid': { x: 54, y: 40 },
     'red-Farm': { x: 85, y: 72 },
@@ -75,14 +80,11 @@ const PRESET_POSITIONS: Record<FormationPresetId, Record<string, { x: number; y:
 function createInitialTokens(): BoardToken[] {
   const defaultDraft: { id: string; team: 'blue' | 'red'; lane: LaneRole; heroId: string }[] = [
     { id: 'blue-Clash', team: 'blue', lane: 'Clash', heroId: 'sun-ce' },
-    { id: 'blue-Clash-devara', team: 'blue', lane: 'Clash', heroId: 'devara' },
     { id: 'blue-Jungle', team: 'blue', lane: 'Jungle', heroId: 'lam' },
     { id: 'blue-Mid', team: 'blue', lane: 'Mid', heroId: 'angela' },
     { id: 'blue-Farm', team: 'blue', lane: 'Farm', heroId: 'marco-polo' },
-    { id: 'blue-Farm-devara', team: 'blue', lane: 'Farm', heroId: 'farm-devara' },
     { id: 'blue-Roam', team: 'blue', lane: 'Roam', heroId: 'zhang-fei' },
     { id: 'red-Clash', team: 'red', lane: 'Clash', heroId: 'biron' },
-    { id: 'red-Clash-ata', team: 'red', lane: 'Clash', heroId: 'clash-ata' },
     { id: 'red-Jungle', team: 'red', lane: 'Jungle', heroId: 'jing' },
     { id: 'red-Mid', team: 'red', lane: 'Mid', heroId: 'princess-frost' },
     { id: 'red-Farm', team: 'red', lane: 'Farm', heroId: 'lady-sun' },
@@ -123,6 +125,12 @@ export function useTacticalBoard() {
   const zoomLevel = useState<number>('tactical:zoom', () => 1)
   const panX = useState<number>('tactical:pan-x', () => 0)
   const panY = useState<number>('tactical:pan-y', () => 0)
+  const overlordToken = useState<OverlordTokenState>('tactical:overlord-token', () => ({
+    active: false,
+    x: 50,
+    y: 50,
+  }))
+  const showOverlordToken = computed(() => overlordToken.value.active)
   const viewportSize = useState<{ width: number; height: number }>('tactical:viewport-size', () => ({
     width: 0,
     height: 0,
@@ -149,6 +157,7 @@ export function useTacticalBoard() {
       const payload: PersistedBoardState = {
         tokens: tokens.value,
         strokes: strokes.value,
+        overlordToken: overlordToken.value,
       }
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
     } catch {
@@ -160,17 +169,102 @@ export function useTacticalBoard() {
     if (!import.meta.client || hydrated.value) return
     hydrated.value = true
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
+      const currentRaw = window.localStorage.getItem(STORAGE_KEY)
+      const raw = currentRaw ?? window.localStorage.getItem(LEGACY_STORAGE_KEY)
       if (!raw) return
-      const parsed = JSON.parse(raw) as Partial<PersistedBoardState>
-      if (Array.isArray(parsed.tokens) && parsed.tokens.length === 10) {
-        tokens.value = parsed.tokens
-      }
-      if (Array.isArray(parsed.strokes)) {
-        strokes.value = parsed.strokes
-      }
+      const parsed: unknown = JSON.parse(raw)
+      if (!isRecord(parsed)) throw new Error('Stored tactical board state is not an object.')
+
+      tokens.value = restoreTokens(parsed.tokens)
+      strokes.value = restoreStrokes(parsed.strokes)
+      overlordToken.value = restoreOverlordToken(parsed.overlordToken)
+
+      if (!currentRaw) persistState()
     } catch {
       // Fall back to clean defaults if stored JSON is malformed
+    }
+  }
+
+  function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+  }
+
+  function restoreTokens(value: unknown): BoardToken[] {
+    const defaults = createInitialTokens()
+    if (!Array.isArray(value)) return defaults
+
+    const validById = new Map<string, BoardToken>()
+    for (const candidate of value) {
+      if (!isRecord(candidate) || typeof candidate.id !== 'string') continue
+      const defaultToken = defaults.find((token) => token.id === candidate.id)
+      if (
+        !defaultToken ||
+        typeof candidate.heroId !== 'string' ||
+        !candidate.heroId ||
+        typeof candidate.x !== 'number' ||
+        !Number.isFinite(candidate.x) ||
+        typeof candidate.y !== 'number' ||
+        !Number.isFinite(candidate.y) ||
+        typeof candidate.customNote !== 'string'
+      ) {
+        continue
+      }
+      validById.set(candidate.id, {
+        ...defaultToken,
+        heroId: candidate.heroId,
+        x: clampCoord(candidate.x),
+        y: clampCoord(candidate.y),
+        customNote: candidate.customNote,
+      })
+    }
+
+    return defaults.map((token) => validById.get(token.id) ?? token)
+  }
+
+  function restoreStrokes(value: unknown): DrawStroke[] {
+    if (!Array.isArray(value)) return []
+    return value.filter((stroke): stroke is DrawStroke => {
+      if (!isRecord(stroke)) return false
+      if (
+        typeof stroke.id !== 'string' ||
+        typeof stroke.color !== 'string' ||
+        typeof stroke.width !== 'number' ||
+        !Number.isFinite(stroke.width) ||
+        stroke.width <= 0 ||
+        !['pen', 'arrow', 'circle'].includes(String(stroke.tool)) ||
+        !Array.isArray(stroke.points)
+      ) {
+        return false
+      }
+      return stroke.points.every((point) =>
+        isRecord(point) &&
+        typeof point.x === 'number' &&
+        Number.isFinite(point.x) &&
+        point.x >= 0 &&
+        point.x <= 1 &&
+        typeof point.y === 'number' &&
+        Number.isFinite(point.y) &&
+        point.y >= 0 &&
+        point.y <= 1,
+      )
+    })
+  }
+
+  function restoreOverlordToken(value: unknown): OverlordTokenState {
+    if (
+      !isRecord(value) ||
+      typeof value.active !== 'boolean' ||
+      typeof value.x !== 'number' ||
+      !Number.isFinite(value.x) ||
+      typeof value.y !== 'number' ||
+      !Number.isFinite(value.y)
+    ) {
+      return { active: false, x: 50, y: 50 }
+    }
+    return {
+      active: value.active,
+      x: Math.max(0, Math.min(100, value.x)),
+      y: Math.max(0, Math.min(100, value.y)),
     }
   }
 
@@ -211,6 +305,17 @@ export function useTacticalBoard() {
     if (!target) return
     target.customNote = note
     persistState()
+  }
+
+  function setOverlordActive(active: boolean) {
+    overlordToken.value.active = active
+    persistState()
+  }
+
+  function moveOverlordToken(x: number, y: number, save = true) {
+    overlordToken.value.x = Math.max(0, Math.min(100, x))
+    overlordToken.value.y = Math.max(0, Math.min(100, y))
+    if (save) persistState()
   }
 
   function applyFormation(presetId: FormationPresetId) {
@@ -324,6 +429,7 @@ export function useTacticalBoard() {
   function resetAll() {
     tokens.value = createInitialTokens()
     strokes.value = []
+    overlordToken.value = { active: false, x: 50, y: 50 }
     selectedTokenId.value = 'blue-Jungle'
     resetZoom()
     persistState()
@@ -337,6 +443,8 @@ export function useTacticalBoard() {
     activeColor,
     strokeWidth,
     selectedTokenId,
+    overlordToken,
+    showOverlordToken,
     selectedToken,
     selectedHero,
     liveAnnouncement,
@@ -354,6 +462,8 @@ export function useTacticalBoard() {
     selectToken,
     assignHeroToToken,
     updateTokenNote,
+    setOverlordActive,
+    moveOverlordToken,
     applyFormation,
     addStroke,
     removeStrokeById,

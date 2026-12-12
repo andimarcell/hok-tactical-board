@@ -15,6 +15,8 @@ const {
   activeColor,
   strokes,
   zoomLevel,
+  showOverlordToken,
+  setOverlordActive,
   zoomIn,
   zoomOut,
   resetZoom,
@@ -23,12 +25,15 @@ const {
   clearAllStrokes,
   resetAll,
 } = useTacticalBoard()
+const { exportBoard } = useTacticalBoardExport()
+const exportError = ref('')
 
 const tools: { id: ToolMode; label: string; shortcut: string; hint: string }[] = [
   { id: 'move', label: 'Move', shortcut: 'V', hint: 'Drag heroes or tap to inspect' },
   { id: 'pan', label: 'Pan', shortcut: 'H', hint: 'Drag map when zoomed in' },
   { id: 'pen', label: 'Pen', shortcut: 'P', hint: 'Freehand rotation paths' },
   { id: 'arrow', label: 'Arrow', shortcut: 'A', hint: 'Draw gank & rotation arrows' },
+  { id: 'circle', label: 'Circle', shortcut: 'C', hint: 'Draw zone / danger area' },
   { id: 'eraser', label: 'Eraser', shortcut: 'E', hint: 'Click or swipe strokes to erase' },
 ]
 
@@ -50,6 +55,16 @@ function selectColor(hex: string) {
   activeColor.value = hex
   if (activeTool.value === 'move' || activeTool.value === 'pan' || activeTool.value === 'eraser') {
     activeTool.value = 'pen'
+  }
+}
+
+async function handleExportPNG() {
+  exportError.value = ''
+  try {
+    await exportBoard(props.showLabels)
+  } catch (error) {
+    console.error('Unable to export the tactical board as PNG.', error)
+    exportError.value = 'Export PNG gagal. Periksa pemuatan gambar peta lalu coba lagi.'
   }
 }
 </script>
@@ -129,6 +144,20 @@ function selectColor(hex: string) {
           stroke-linejoin="round"
         >
           <path d="M5 19L19 5M19 5H9M19 5v10" />
+        </svg>
+        <svg
+          v-else-if="tool.id === 'circle'"
+          aria-hidden="true"
+          class="h-4 w-4 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="12" r="2" />
         </svg>
         <svg
           v-else
@@ -252,6 +281,20 @@ function selectColor(hex: string) {
 
       <button
         type="button"
+        :aria-pressed="showOverlordToken"
+        class="min-h-9 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition"
+        :class="
+          showOverlordToken
+            ? 'border-purple-500/50 bg-purple-900/30 text-purple-200'
+            : 'border-slate-700/80 bg-slate-800/70 text-slate-300 hover:bg-slate-800'
+        "
+        @click="setOverlordActive(!showOverlordToken)"
+      >
+        Overlord Push
+      </button>
+
+      <button
+        type="button"
         :aria-disabled="strokes.length === 0"
         class="min-h-9 rounded-lg border border-slate-700/80 bg-slate-800/70 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 aria-disabled:cursor-not-allowed aria-disabled:opacity-45"
         @click="strokes.length > 0 && undoLastStroke()"
@@ -275,6 +318,19 @@ function selectColor(hex: string) {
       >
         Reset
       </button>
+
+      <!-- Export PNG Snapshot -->
+      <button
+        type="button"
+        class="min-h-9 rounded-lg border border-amber-500/50 bg-amber-900/30 px-2.5 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-900/50 hover:text-white"
+        @click="handleExportPNG"
+        aria-label="Export board snapshot as PNG"
+      >
+        Export PNG
+      </button>
+      <span v-if="exportError" role="alert" class="text-xs text-rose-300">
+        {{ exportError }}
+      </span>
     </div>
   </div>
 </template>
