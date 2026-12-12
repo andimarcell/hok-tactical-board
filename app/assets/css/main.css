@@ -55,3 +55,75 @@ body {
   -webkit-user-select: none;
   user-select: none;
 }
+
+@keyframes phaseSweep {
+  0% {
+    transform: translateX(-110%) skewX(-18deg);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.9;
+  }
+  86% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(700%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes phaseBeaconAppear {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  72% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes phaseShockwave {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes phaseBeaconPoleRise {
+  from {
+    transform: translateX(-50%) scaleY(0);
+  }
+  to {
+    transform: translateX(-50%) scaleY(1);
+  }
+}
+
+@keyframes phaseBeaconLabelEnter {
+  from {
+    transform: translate(-50%, 7px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes phaseTempestRingRotate {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}

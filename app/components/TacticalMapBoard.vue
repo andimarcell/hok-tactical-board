@@ -84,6 +84,12 @@ const phaseBeacons = computed(() =>
   activePhase.value === 'off' ? [] : MATCH_PHASE_BEACONS[activePhase.value],
 )
 
+const phaseSweepColor = computed(() => {
+  if (activePhase.value === '10:00') return 'rgba(192, 132, 252, 0.68)'
+  if (activePhase.value === '20:00') return 'rgba(251, 191, 36, 0.72)'
+  return 'rgba(56, 189, 248, 0.68)'
+})
+
 function getBeaconPoleHeight(beacon: MatchPhaseBeacon) {
   const pointY = (beacon.y / 100) * viewportHeight.value
   return Math.max(0, Math.min(32, pointY - 30))
@@ -234,6 +240,14 @@ onBeforeUnmount(() => {
           </span>
         </div>
 
+        <div
+          v-if="activePhase !== 'off'"
+          :key="activePhase"
+          aria-hidden="true"
+          class="phase-energy-sweep pointer-events-none absolute inset-0 z-[10]"
+          :style="{ '--phase-sweep-color': phaseSweepColor }"
+        />
+
         <!-- Phase labels sit above heroes while remaining transparent to pointer input -->
         <TransitionGroup
           name="phase-beacon"
@@ -242,38 +256,47 @@ onBeforeUnmount(() => {
           class="pointer-events-none absolute inset-0 z-[30]"
         >
           <div
-            v-for="beacon in phaseBeacons"
+            v-for="(beacon, index) in phaseBeacons"
             :key="`${activePhase}-${beacon.id}`"
             class="phase-beacon pointer-events-none absolute"
-            :style="{ left: `${beacon.x}%`, top: `${beacon.y}%` }"
+            :style="{
+              left: `${beacon.x}%`,
+              top: `${beacon.y}%`,
+              '--beacon-delay': `${index * 100}ms`,
+            }"
           >
             <div
-              class="phase-beacon__content"
+              class="phase-beacon__content pointer-events-none"
               :style="{ transform: `scale(${1 / zoomLevel})` }"
             >
               <span
                 v-if="beacon.effect === 'tempest'"
-                class="phase-beacon__aura phase-beacon__aura--tempest"
+                class="phase-beacon__aura phase-beacon__aura--tempest pointer-events-none"
                 :style="{
                   background: `radial-gradient(circle, ${beacon.color}70 0%, ${beacon.color}30 38%, transparent 72%)`,
                 }"
               />
               <span
                 v-else-if="beacon.effect === 'intense'"
-                class="phase-beacon__aura phase-beacon__aura--intense"
+                class="phase-beacon__aura phase-beacon__aura--intense pointer-events-none"
                 :style="{
                   background: `radial-gradient(circle, ${beacon.color}50 0%, ${beacon.color}18 42%, transparent 72%)`,
                 }"
               />
               <span
-                class="phase-beacon__line"
+                v-if="beacon.effect === 'tempest'"
+                class="phase-beacon__tempest-ring pointer-events-none"
+                :style="{ color: beacon.color }"
+              />
+              <span
+                class="phase-beacon__line pointer-events-none"
                 :style="{
                   height: `${getBeaconPoleHeight(beacon)}px`,
                   background: `linear-gradient(to top, ${beacon.color}aa, transparent)`,
                 }"
               />
               <span
-                class="phase-beacon__label"
+                class="phase-beacon__label pointer-events-none"
                 :style="{
                   bottom: `${getBeaconPoleHeight(beacon)}px`,
                   borderColor: `${beacon.color}70`,
@@ -286,7 +309,7 @@ onBeforeUnmount(() => {
                 {{ beacon.label }}
               </span>
               <span
-                class="phase-beacon__marker"
+                class="phase-beacon__marker pointer-events-none"
                 :class="{
                   'phase-beacon__marker--intense': beacon.effect === 'intense',
                   'phase-beacon__marker--tempest': beacon.effect === 'tempest',
@@ -374,14 +397,41 @@ onBeforeUnmount(() => {
   transition: transform 180ms ease-out;
 }
 
+.phase-energy-sweep {
+  overflow: hidden;
+}
+
+.phase-energy-sweep::before {
+  position: absolute;
+  top: -50%;
+  bottom: -50%;
+  left: -30%;
+  width: 22%;
+  content: '';
+  transform: skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--phase-sweep-color),
+    rgba(255, 255, 255, 0.3),
+    var(--phase-sweep-color),
+    transparent
+  );
+  filter: blur(14px);
+  animation: phaseSweep 700ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
 .phase-beacon__line {
   position: absolute;
   bottom: 0;
   left: 50%;
   width: 1.5px;
   height: 32px;
-  transform: translateX(-50%);
+  transform: translateX(-50%) scaleY(0);
+  transform-origin: bottom;
   opacity: 0.85;
+  animation: phaseBeaconPoleRise 320ms cubic-bezier(0.2, 0.8, 0.2, 1)
+    calc(var(--beacon-delay, 0ms) + 100ms) both;
 }
 
 .phase-beacon__diamond {
@@ -415,9 +465,12 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(8px);
   box-shadow: 0 5px 14px rgba(2, 6, 23, 0.32);
   padding: 2px 8px;
+  animation: phaseBeaconLabelEnter 280ms ease-out
+    calc(var(--beacon-delay, 0ms) + 200ms) both;
 }
 
 .phase-beacon__marker {
+  --phase-pulse-duration: 1.8s;
   position: absolute;
   top: -5px;
   left: -5px;
@@ -425,15 +478,28 @@ onBeforeUnmount(() => {
   height: 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.9);
   border-radius: 50%;
-  animation: phase-beacon-pulse 1.8s ease-out infinite;
+  animation:
+    phaseBeaconAppear 300ms ease-out var(--beacon-delay, 0ms) both,
+    phase-beacon-pulse var(--phase-pulse-duration) ease-out
+      calc(var(--beacon-delay, 0ms) + 300ms) infinite;
+}
+
+.phase-beacon__marker::after {
+  position: absolute;
+  inset: -2px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+  animation: phaseShockwave 620ms ease-out var(--beacon-delay, 0ms) both;
 }
 
 .phase-beacon__marker--intense {
-  animation-duration: 1.15s;
+  --phase-pulse-duration: 1.15s;
 }
 
 .phase-beacon__marker--tempest {
-  animation-duration: 1s;
+  --phase-pulse-duration: 1s;
 }
 
 .phase-beacon__aura {
@@ -455,6 +521,22 @@ onBeforeUnmount(() => {
   width: 168px;
   height: 168px;
   animation: phase-beacon-tempest 2s ease-in-out infinite;
+}
+
+.phase-beacon__tempest-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 124px;
+  height: 124px;
+  transform: translate(-50%, -50%);
+  border: 1px solid currentColor;
+  border-right-color: transparent;
+  border-bottom-color: rgba(251, 191, 36, 0.35);
+  border-radius: 50%;
+  filter: drop-shadow(0 0 5px currentColor);
+  opacity: 0.8;
+  animation: phaseTempestRingRotate 8s linear infinite;
 }
 
 @keyframes phase-beacon-pulse {
@@ -503,7 +585,12 @@ onBeforeUnmount(() => {
   }
 
   .phase-beacon__marker,
-  .phase-beacon__aura {
+  .phase-beacon__marker::after,
+  .phase-beacon__aura,
+  .phase-beacon__tempest-ring,
+  .phase-beacon__line,
+  .phase-beacon__label,
+  .phase-energy-sweep::before {
     animation: none;
   }
 }
