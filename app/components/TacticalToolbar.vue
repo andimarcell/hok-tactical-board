@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormationPresetId, ToolMode } from '~/types/tactical'
+import type { FormationPresetId, MatchPhase, ToolMode } from '~/types/tactical'
 import { DRAW_COLORS, MAX_ZOOM, MIN_ZOOM } from '~/composables/useTacticalBoard'
 
 const props = defineProps<{
@@ -16,7 +16,9 @@ const {
   strokes,
   zoomLevel,
   showOverlordToken,
+  activePhase,
   setOverlordActive,
+  setActivePhase,
   zoomIn,
   zoomOut,
   resetZoom,
@@ -44,6 +46,23 @@ const presets: { id: FormationPresetId; label: string }[] = [
   { id: 'bases', label: 'Bases' },
 ]
 
+const matchPhases: { id: MatchPhase; label: string }[] = [
+  { id: 'off', label: 'Off' },
+  { id: '0:00', label: '0:00 Early' },
+  { id: '4:00', label: '4:00 Mid' },
+  { id: '10:00', label: '10:00 Late' },
+  { id: '20:00', label: '20:00 Tempest' },
+]
+
+const phaseDescriptions: Record<MatchPhase, string> = {
+  off: '',
+  '0:00': 'Early Game • Para pemain muncul; fokus pada lane dan objektif awal.',
+  '4:00': 'Mid Game • Shield Tower Hancur & Overlord/Tyrant Spawn.',
+  '10:00': 'Late Game • Overlord dan Tyrant Menguat; Cannon Maju.',
+  '20:00': 'Pertempuran Terakhir • Tempest Dragon Tiba.',
+}
+
+const activePhaseDescription = computed(() => phaseDescriptions[activePhase.value])
 const zoomPercent = computed(() => Math.round(zoomLevel.value * 100))
 
 function selectTool(toolId: ToolMode) {
@@ -331,6 +350,40 @@ async function handleExportPNG() {
       <span v-if="exportError" role="alert" class="text-xs text-rose-300">
         {{ exportError }}
       </span>
+    </div>
+
+    <div class="flex w-full flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-800/80 pt-2">
+      <div
+        class="flex flex-wrap items-center gap-1"
+        role="group"
+        aria-label="Match phase timeline"
+      >
+        <span class="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Phase
+        </span>
+        <button
+          v-for="phase in matchPhases"
+          :key="phase.id"
+          type="button"
+          :aria-pressed="activePhase === phase.id"
+          class="min-h-8 rounded-md border px-2 py-1 text-[11px] font-medium transition sm:px-2.5 sm:text-xs"
+          :class="
+            activePhase === phase.id
+              ? 'border-amber-400/70 bg-amber-400/15 text-amber-200'
+              : 'border-slate-700/80 bg-slate-950/60 text-slate-300 hover:border-slate-600 hover:text-white'
+          "
+          @click="setActivePhase(phase.id)"
+        >
+          {{ phase.label }}
+        </button>
+      </div>
+      <p
+        v-if="activePhase !== 'off'"
+        class="min-w-0 flex-1 text-[11px] leading-relaxed text-slate-300 sm:text-xs"
+        aria-live="polite"
+      >
+        {{ activePhaseDescription }}
+      </p>
     </div>
   </div>
 </template>

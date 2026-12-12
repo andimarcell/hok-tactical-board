@@ -4,6 +4,7 @@ import type {
   FormationPresetId,
   HeroProfile,
   LaneRole,
+  MatchPhase,
   ToolMode,
 } from '~/types/tactical'
 import { HOK_ROSTER, HOK_ROSTER_MAP } from '~/data/hokRoster'
@@ -18,6 +19,7 @@ interface PersistedBoardState {
   tokens: BoardToken[]
   strokes: DrawStroke[]
   overlordToken: OverlordTokenState
+  activePhase?: MatchPhase
 }
 
 interface OverlordTokenState {
@@ -131,6 +133,7 @@ export function useTacticalBoard() {
     y: 50,
   }))
   const showOverlordToken = computed(() => overlordToken.value.active)
+  const activePhase = useState<MatchPhase>('tactical:match-phase', () => 'off')
   const viewportSize = useState<{ width: number; height: number }>('tactical:viewport-size', () => ({
     width: 0,
     height: 0,
@@ -158,6 +161,7 @@ export function useTacticalBoard() {
         tokens: tokens.value,
         strokes: strokes.value,
         overlordToken: overlordToken.value,
+        activePhase: activePhase.value,
       }
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
     } catch {
@@ -178,6 +182,7 @@ export function useTacticalBoard() {
       tokens.value = restoreTokens(parsed.tokens)
       strokes.value = restoreStrokes(parsed.strokes)
       overlordToken.value = restoreOverlordToken(parsed.overlordToken)
+      activePhase.value = restoreMatchPhase(parsed.activePhase)
 
       if (!currentRaw) persistState()
     } catch {
@@ -268,6 +273,13 @@ export function useTacticalBoard() {
     }
   }
 
+  function restoreMatchPhase(value: unknown): MatchPhase {
+    if (value === '0:00' || value === '4:00' || value === '10:00' || value === '20:00') {
+      return value
+    }
+    return 'off'
+  }
+
   function clampCoord(value: number): number {
     return Math.max(3, Math.min(97, Math.round(value * 10) / 10))
   }
@@ -316,6 +328,11 @@ export function useTacticalBoard() {
     overlordToken.value.x = Math.max(0, Math.min(100, x))
     overlordToken.value.y = Math.max(0, Math.min(100, y))
     if (save) persistState()
+  }
+
+  function setActivePhase(phase: MatchPhase) {
+    activePhase.value = phase
+    persistState()
   }
 
   function applyFormation(presetId: FormationPresetId) {
@@ -430,6 +447,7 @@ export function useTacticalBoard() {
     tokens.value = createInitialTokens()
     strokes.value = []
     overlordToken.value = { active: false, x: 50, y: 50 }
+    activePhase.value = 'off'
     selectedTokenId.value = 'blue-Jungle'
     resetZoom()
     persistState()
@@ -445,6 +463,7 @@ export function useTacticalBoard() {
     selectedTokenId,
     overlordToken,
     showOverlordToken,
+    activePhase,
     selectedToken,
     selectedHero,
     liveAnnouncement,
@@ -464,6 +483,7 @@ export function useTacticalBoard() {
     updateTokenNote,
     setOverlordActive,
     moveOverlordToken,
+    setActivePhase,
     applyFormation,
     addStroke,
     removeStrokeById,

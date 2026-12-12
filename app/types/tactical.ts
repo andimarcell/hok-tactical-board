@@ -4,6 +4,8 @@ export type LaneRole = 'Clash' | 'Jungle' | 'Mid' | 'Farm' | 'Roam'
 
 export type ToolMode = 'move' | 'pan' | 'pen' | 'arrow' | 'circle' | 'eraser'
 
+export type MatchPhase = 'off' | '0:00' | '4:00' | '10:00' | '20:00'
+
 export type FormationPresetId = 'lanes' | 'tyrant' | 'overlord' | 'bases'
 
 export interface HeroProfile {
