@@ -74,11 +74,12 @@ onBeforeUnmount(() => {
             aria-hidden="true"
             class="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-amber-400 to-amber-600 text-xs font-black text-slate-950 shadow"
           >
-            HOK
+              <source srcset="" type="image/webp" />
+              <img src="/logo-hok.jpg" alt="HOK Board Logo" class="h-full w-full object-contain" />
           </div>
           <div>
             <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">
-              HOK Tactical Board
+              HOK Board
             </h1>
             <p class="text-[11px] text-slate-400">
               Hero's Gorge 5v5 Positioning &amp; Rotation Planner
@@ -123,7 +124,7 @@ onBeforeUnmount(() => {
     <footer class="border-t border-slate-800/70 bg-slate-950/60">
       <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-3 text-xs text-slate-400 sm:px-5">
         <p>
-          HOK Tactical Board &bull; Built by
+          HOK Board &bull; Built by
           <a
             href="https://nuxt4-tailwind-portfolio.vercel.app/"
             target="_blank"

@@ -211,7 +211,7 @@ onBeforeUnmount(() => {
         <!-- Subtle vignette for token & ink readability -->
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-slate-950/25"
+          class="pointer-events-none absolute inset-0 bg-linear-to-t from-slate-950/35 via-transparent to-slate-950/25"
         />
 
         <!-- Optional Map Objective & Lane Callouts -->
@@ -244,7 +244,7 @@ onBeforeUnmount(() => {
           v-if="activePhase !== 'off'"
           :key="activePhase"
           aria-hidden="true"
-          class="phase-energy-sweep pointer-events-none absolute inset-0 z-[10]"
+          class="phase-energy-sweep pointer-events-none absolute inset-0 z-10"
           :style="{ '--phase-sweep-color': phaseSweepColor }"
         />
 
@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
           name="phase-beacon"
           tag="div"
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 z-[30]"
+          class="pointer-events-none absolute inset-0 z-30"
         >
           <div
             v-for="(beacon, index) in phaseBeacons"

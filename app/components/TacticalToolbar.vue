@@ -34,7 +34,7 @@ const tools: { id: ToolMode; label: string; shortcut: string; hint: string }[] =
   { id: 'move', label: 'Move', shortcut: 'V', hint: 'Drag heroes or tap to inspect' },
   { id: 'pan', label: 'Pan', shortcut: 'H', hint: 'Drag map when zoomed in' },
   { id: 'pen', label: 'Pen', shortcut: 'P', hint: 'Freehand rotation paths' },
-  { id: 'arrow', label: 'Arrow', shortcut: 'A', hint: 'Draw gank & rotation arrows' },
+  { id: 'arrow', label: 'Arrow', shortcut: 'A', hint: 'Draw ambush & rotation arrows' },
   { id: 'circle', label: 'Circle', shortcut: 'C', hint: 'Draw zone / danger area' },
   { id: 'eraser', label: 'Eraser', shortcut: 'E', hint: 'Click or swipe strokes to erase' },
 ]

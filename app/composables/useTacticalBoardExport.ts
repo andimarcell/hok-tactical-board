@@ -285,7 +285,7 @@ export function useTacticalBoardExport() {
     ctx.textAlign = 'right'
     ctx.textBaseline = 'bottom'
     ctx.fillText(
-      'HOK Tactical Board • Built by Andi Marsituru Pakke',
+      'HOK Board • Built by Andi Marsituru Pakke',
       EXPORT_WIDTH - 12 * scale,
       EXPORT_HEIGHT - 10 * scale,
     )
