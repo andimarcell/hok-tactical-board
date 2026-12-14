@@ -13,6 +13,7 @@ const {
   liveAnnouncement,
   zoomLevel,
   activePhase,
+  phaseVideoMuted,
   overlordToken,
   panX,
   panY,
@@ -23,6 +24,8 @@ const {
 
 const viewportRef = ref<HTMLElement | null>(null)
 const stageRef = ref<HTMLElement | null>(null)
+const phaseVideoRef = ref<HTMLVideoElement | null>(null)
+const phaseVideoError = ref('')
 const viewportHeight = ref(0)
 const isPanning = ref(false)
 let resizeObserver: ResizeObserver | null = null
@@ -57,6 +60,18 @@ interface MatchPhaseBeacon {
 const OVERLORD_PIT = { x: 42, y: 24 }
 const TYRANT_PIT = { x: 67, y: 62 }
 
+interface PhaseVideoSegment {
+  start: number
+  end: number
+}
+
+const PHASE_VIDEO_SEGMENTS: Record<Exclude<MatchPhase, 'off'>, PhaseVideoSegment> = {
+  '0:00': { start: 8, end: 10 },
+  '4:00': { start: 0, end: 2.5 },
+  '10:00': { start: 2.6, end: 4.8 },
+  '20:00': { start: 5, end: 7.5 },
+}
+
 const MATCH_PHASE_BEACONS: Record<Exclude<MatchPhase, 'off'>, MatchPhaseBeacon[]> = {
   '0:00': [
     { id: 'blue-spawn', label: 'Kamu spawn di sini', x: 18, y: 80, color: '#38bdf8' },
@@ -89,6 +104,88 @@ const phaseSweepColor = computed(() => {
   if (activePhase.value === '20:00') return 'rgba(251, 191, 36, 0.72)'
   return 'rgba(56, 189, 248, 0.68)'
 })
+
+let phasePlaybackRequest = 0
+
+async function playPhaseSegment(phase: Exclude<MatchPhase, 'off'>, request: number) {
+  const video = phaseVideoRef.value
+  if (!video) return
+
+  const segment = PHASE_VIDEO_SEGMENTS[phase]
+  video.pause()
+  video.muted = phaseVideoMuted.value
+
+  try {
+    if (video.error) throw new Error('The phase video failed to load.')
+    if (video.readyState < HTMLMediaElement.HAVE_METADATA) {
+      await new Promise<void>((resolve, reject) => {
+        const cleanup = () => {
+          video.removeEventListener('loadedmetadata', onLoadedMetadata)
+          video.removeEventListener('error', onError)
+        }
+        const onLoadedMetadata = () => {
+          cleanup()
+          resolve()
+        }
+        const onError = () => {
+          cleanup()
+          reject(new Error('The phase video failed to load metadata.'))
+        }
+        video.addEventListener('loadedmetadata', onLoadedMetadata, { once: true })
+        video.addEventListener('error', onError, { once: true })
+        if (video.readyState >= HTMLMediaElement.HAVE_METADATA) onLoadedMetadata()
+      })
+    }
+
+    if (request !== phasePlaybackRequest || !video.isConnected) return
+    video.currentTime = segment.start
+    await video.play()
+  } catch (error) {
+    if (request !== phasePlaybackRequest) return
+    console.error('Unable to play the selected phase video segment.', error)
+    phaseVideoError.value = 'Video fase tidak dapat diputar.'
+  }
+}
+
+watch(
+  activePhase,
+  (phase) => {
+    const request = ++phasePlaybackRequest
+    phaseVideoError.value = ''
+    if (phase === 'off') {
+      phaseVideoRef.value?.pause()
+      return
+    }
+
+    void nextTick().then(() => {
+      if (request === phasePlaybackRequest) {
+        void playPhaseSegment(phase, request)
+      }
+    })
+  },
+  { immediate: true, flush: 'post' },
+)
+
+watch(phaseVideoMuted, (muted) => {
+  if (phaseVideoRef.value) phaseVideoRef.value.muted = muted
+})
+
+function onPhaseVideoTimeUpdate() {
+  const video = phaseVideoRef.value
+  const phase = activePhase.value
+  if (!video || phase === 'off') return
+
+  const { end } = PHASE_VIDEO_SEGMENTS[phase]
+  if (video.currentTime >= end) {
+    video.pause()
+    video.currentTime = end
+  }
+}
+
+function onPhaseVideoError() {
+  phaseVideoError.value = 'Video fase tidak dapat dimuat.'
+  console.error('Unable to load the phase video at /videos/hok-phases.mp4.')
+}
 
 function getBeaconPoleHeight(beacon: MatchPhaseBeacon) {
   const pointY = (beacon.y / 100) * viewportHeight.value
@@ -175,6 +272,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  phasePlaybackRequest += 1
+  phaseVideoRef.value?.pause()
   resizeObserver?.disconnect()
 })
 </script>
@@ -200,13 +299,32 @@ onBeforeUnmount(() => {
         class="relative h-full w-full origin-top-left will-change-transform"
         :style="stageStyle"
       >
-        <!-- Hero's Gorge HD Map -->
+        <!-- Static map fallback when phase playback is off -->
         <img
+          v-if="activePhase === 'off'"
           src="/hok-gorge-hd.png"
           alt="Honor of Kings Hero's Gorge tactical map showing Clash, Mid, Farm lanes, Jungle camps, and river objectives"
           draggable="false"
-          class="h-full w-full select-none object-cover"
+          class="pointer-events-none absolute inset-0 z-0 h-full w-full select-none object-cover"
         />
+        <video
+          v-else
+          ref="phaseVideoRef"
+          src="/videos/hok-phases.mp4"
+          playsinline
+          preload="auto"
+          :muted="phaseVideoMuted"
+          class="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
+          @timeupdate="onPhaseVideoTimeUpdate"
+          @error="onPhaseVideoError"
+        />
+        <div
+          v-if="phaseVideoError"
+          role="status"
+          class="pointer-events-none absolute left-2 top-2 z-40 rounded-md border border-rose-400/40 bg-slate-950/85 px-2 py-1 text-xs text-rose-200"
+        >
+          {{ phaseVideoError }}
+        </div>
 
         <!-- Subtle vignette for token & ink readability -->
         <div
@@ -250,6 +368,7 @@ onBeforeUnmount(() => {
 
         <!-- Phase labels sit above heroes while remaining transparent to pointer input -->
         <TransitionGroup
+          v-if="phaseVideoError && activePhase !== 'off'"
           name="phase-beacon"
           tag="div"
           aria-hidden="true"

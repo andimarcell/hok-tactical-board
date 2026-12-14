@@ -17,8 +17,10 @@ const {
   zoomLevel,
   showOverlordToken,
   activePhase,
+  phaseVideoMuted,
   setOverlordActive,
   setActivePhase,
+  setPhaseVideoMuted,
   zoomIn,
   zoomOut,
   resetZoom,
@@ -375,6 +377,16 @@ async function handleExportPNG() {
           @click="setActivePhase(phase.id)"
         >
           {{ phase.label }}
+        </button>
+        <button
+          v-if="activePhase !== 'off'"
+          type="button"
+          :aria-pressed="!phaseVideoMuted"
+          aria-label="Toggle phase video sound"
+          class="min-h-8 rounded-md border border-slate-700/80 bg-slate-950/60 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+          @click="setPhaseVideoMuted(!phaseVideoMuted)"
+        >
+          Sound {{ phaseVideoMuted ? 'Off' : 'On' }}
         </button>
       </div>
       <p

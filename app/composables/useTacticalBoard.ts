@@ -134,6 +134,7 @@ export function useTacticalBoard() {
   }))
   const showOverlordToken = computed(() => overlordToken.value.active)
   const activePhase = useState<MatchPhase>('tactical:match-phase', () => 'off')
+  const phaseVideoMuted = useState<boolean>('tactical:phase-video-muted', () => true)
   const viewportSize = useState<{ width: number; height: number }>('tactical:viewport-size', () => ({
     width: 0,
     height: 0,
@@ -335,6 +336,10 @@ export function useTacticalBoard() {
     persistState()
   }
 
+  function setPhaseVideoMuted(muted: boolean) {
+    phaseVideoMuted.value = muted
+  }
+
   function applyFormation(presetId: FormationPresetId) {
     const preset = PRESET_POSITIONS[presetId]
     for (const token of tokens.value) {
@@ -464,6 +469,7 @@ export function useTacticalBoard() {
     overlordToken,
     showOverlordToken,
     activePhase,
+    phaseVideoMuted,
     selectedToken,
     selectedHero,
     liveAnnouncement,
@@ -484,6 +490,7 @@ export function useTacticalBoard() {
     setOverlordActive,
     moveOverlordToken,
     setActivePhase,
+    setPhaseVideoMuted,
     applyFormation,
     addStroke,
     removeStrokeById,
